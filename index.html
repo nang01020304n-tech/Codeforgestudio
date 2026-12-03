@@ -1,0 +1,2120 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeForge Studio — Multi-Language Browser IDE</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            ide: {
+              bg: 'var(--ide-bg)',
+              panel: 'var(--ide-panel)',
+              header: 'var(--ide-header)',
+              border: 'var(--ide-border)',
+              hover: 'var(--ide-hover)',
+              accent: 'var(--ide-accent)',
+              accentHover: 'var(--ide-accent-hover)',
+              green: 'var(--ide-green)',
+              red: 'var(--ide-red)',
+              yellow: 'var(--ide-yellow)',
+              purple: 'var(--ide-purple)',
+              cyan: 'var(--ide-cyan)',
+              text: 'var(--ide-text)',
+              muted: 'var(--ide-muted)',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- CodeMirror 5 Core & Tokyo Night / Material Darker Theme -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-ocean.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <!-- CodeMirror Modes -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/markdown/markdown.min.js"></script>
+  <!-- CodeMirror Addons -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closetag.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+
+  <!-- Marked.js for Markdown Rendering -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <!-- JSZip for Project Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* Theme CSS Variables (Dark Mode Default & Crisp Light Mode) */
+    :root {
+      --ide-bg: #13141c;
+      --ide-panel: #1a1b26;
+      --ide-header: #16161e;
+      --ide-border: #292e42;
+      --ide-hover: #24283b;
+      --ide-accent: #7aa2f7;
+      --ide-accent-hover: #89b4fa;
+      --ide-green: #9ece6a;
+      --ide-red: #f7768e;
+      --ide-yellow: #e0af68;
+      --ide-purple: #bb9af7;
+      --ide-cyan: #7dcfff;
+      --ide-text: #c0caf5;
+      --ide-muted: #565f89;
+      --ide-selection: rgba(122, 162, 247, 0.22);
+      --ide-active-line: rgba(122, 162, 247, 0.08);
+    }
+
+    html.light {
+      --ide-bg: #f1f5f9;
+      --ide-panel: #ffffff;
+      --ide-header: #e2e8f0;
+      --ide-border: #cbd5e1;
+      --ide-hover: #e2e8f0;
+      --ide-accent: #2563eb;
+      --ide-accent-hover: #1d4ed8;
+      --ide-green: #16a34a;
+      --ide-red: #dc2626;
+      --ide-yellow: #d97706;
+      --ide-purple: #7c3aed;
+      --ide-cyan: #0284c7;
+      --ide-text: #0f172a;
+      --ide-muted: #64748b;
+      --ide-selection: rgba(37, 99, 235, 0.18);
+      --ide-active-line: rgba(37, 99, 235, 0.06);
+    }
+
+    /* Custom Scrollbars & CodeMirror Overrides */
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--ide-bg);
+      color: var(--ide-text);
+      overflow: hidden;
+      user-select: none;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .CodeMirror {
+      height: 100% !important;
+      font-family: 'JetBrains Mono', monospace !important;
+      font-size: 14px;
+      line-height: 1.6;
+      background-color: var(--ide-panel) !important;
+      color: var(--ide-text) !important;
+      user-select: text;
+    }
+
+    .CodeMirror-gutters {
+      background-color: var(--ide-header) !important;
+      border-right: 1px solid var(--ide-border) !important;
+      padding-right: 4px;
+    }
+
+    .CodeMirror-linenumber {
+      color: var(--ide-muted) !important;
+      font-size: 12px;
+    }
+
+    .CodeMirror-activeline-background {
+      background: var(--ide-active-line) !important;
+    }
+
+    .CodeMirror-cursor {
+      border-left: 2px solid var(--ide-accent) !important;
+    }
+
+    .CodeMirror-selected {
+      background: var(--ide-selection) !important;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--ide-header);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--ide-border);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--ide-muted);
+    }
+
+    /* Resizer Handle */
+    .resizer-v {
+      width: 5px;
+      cursor: col-resize;
+      background-color: var(--ide-header);
+      border-left: 1px solid var(--ide-border);
+      border-right: 1px solid var(--ide-border);
+      transition: background-color 0.15s ease;
+      z-index: 20;
+    }
+    .resizer-v:hover, .resizer-v.dragging {
+      background-color: var(--ide-accent);
+    }
+
+    .resizer-h {
+      height: 5px;
+      cursor: row-resize;
+      background-color: var(--ide-header);
+      border-top: 1px solid var(--ide-border);
+      border-bottom: 1px solid var(--ide-border);
+      transition: background-color 0.15s ease;
+      z-index: 20;
+    }
+    .resizer-h:hover, .resizer-h.dragging {
+      background-color: var(--ide-accent);
+    }
+
+    /* Markdown Preview Styling */
+    .markdown-body {
+      color: var(--ide-text);
+      line-height: 1.7;
+      font-size: 15px;
+      user-select: text;
+    }
+    .markdown-body h1 { font-size: 1.85rem; font-weight: 700; color: var(--ide-accent); border-bottom: 1px solid var(--ide-border); padding-bottom: 0.4rem; margin: 1.2rem 0 0.8rem; }
+    .markdown-body h2 { font-size: 1.45rem; font-weight: 600; color: var(--ide-purple); border-bottom: 1px solid var(--ide-border); padding-bottom: 0.3rem; margin: 1.1rem 0 0.7rem; }
+    .markdown-body h3 { font-size: 1.2rem; font-weight: 600; color: var(--ide-cyan); margin: 1rem 0 0.5rem; }
+    .markdown-body p { margin-bottom: 0.85rem; }
+    .markdown-body a { color: var(--ide-accent); text-decoration: underline; }
+    .markdown-body ul { list-style-type: disc; padding-left: 1.5rem; margin-bottom: 0.85rem; }
+    .markdown-body ol { list-style-type: decimal; padding-left: 1.5rem; margin-bottom: 0.85rem; }
+    .markdown-body code { background: var(--ide-hover); color: var(--ide-yellow); padding: 0.15rem 0.4rem; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.88em; }
+    .markdown-body pre { background: var(--ide-header); border: 1px solid var(--ide-border); padding: 0.9rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1rem; }
+    .markdown-body pre code { background: transparent; color: var(--ide-text); padding: 0; }
+    .markdown-body blockquote { border-left: 3px solid var(--ide-accent); padding-left: 1rem; color: var(--ide-muted); font-style: italic; margin: 0.85rem 0; }
+    .markdown-body table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
+    .markdown-body th, .markdown-body td { border: 1px solid var(--ide-border); padding: 0.5rem 0.75rem; text-align: left; }
+    .markdown-body th { background: var(--ide-hover); color: var(--ide-accent); }
+
+    /* Spinner animation */
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-fast {
+      animation: spin 0.75s linear infinite;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col bg-ide-bg text-ide-text font-sans">
+
+  <!-- TOP NAVIGATION / TOOLBAR -->
+  <header class="h-14 bg-ide-header border-b border-ide-border px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 z-30">
+    <!-- Left: Brand & Language Mode Switcher -->
+    <div class="flex items-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar">
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-ide-accent to-ide-purple flex items-center justify-center text-white font-bold shadow-md">
+          <i data-lucide="terminal" class="w-4 h-4 stroke-[2.5]"></i>
+        </div>
+        <span id="brand-title" class="font-bold text-sm sm:text-base tracking-tight text-white hidden md:inline">CodeForge <span class="text-ide-accent font-medium">Studio</span></span>
+      </div>
+
+      <div class="h-5 w-[1px] bg-ide-border hidden sm:block"></div>
+
+      <!-- Language Selector Pills -->
+      <nav id="mode-switcher" class="flex items-center bg-ide-bg p-1 rounded-lg border border-ide-border gap-1 shrink-0" aria-label="Language Mode">
+        <button data-mode="web" class="mode-btn px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all bg-ide-hover text-ide-accent shadow-sm">
+          <i data-lucide="layout" class="w-3.5 h-3.5"></i>
+          <span>Web</span>
+        </button>
+        <button data-mode="python" class="mode-btn px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all text-ide-muted hover:text-ide-text">
+          <i data-lucide="file-code-2" class="w-3.5 h-3.5"></i>
+          <span>Python</span>
+        </button>
+        <button data-mode="js" class="mode-btn px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all text-ide-muted hover:text-ide-text">
+          <i data-lucide="braces" class="w-3.5 h-3.5"></i>
+          <span>JS</span>
+        </button>
+        <button data-mode="sql" class="mode-btn px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all text-ide-muted hover:text-ide-text">
+          <i data-lucide="database" class="w-3.5 h-3.5"></i>
+          <span>SQL</span>
+        </button>
+        <button data-mode="markdown" class="mode-btn px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all text-ide-muted hover:text-ide-text">
+          <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+          <span>MD</span>
+        </button>
+        <button data-mode="json" class="mode-btn px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all text-ide-muted hover:text-ide-text">
+          <i data-lucide="file-json" class="w-3.5 h-3.5"></i>
+          <span>JSON</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Center/Right: Templates, Auto-Run, Run Button & Actions -->
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <!-- Starter Template Selector -->
+      <div class="relative hidden lg:block">
+        <select id="template-select" title="Load Starter Snippet" class="bg-ide-bg border border-ide-border text-ide-text text-xs rounded-lg px-2.5 py-1.5 pr-7 appearance-none focus:outline-none focus:border-ide-accent cursor-pointer hover:bg-ide-hover transition-colors">
+          <!-- Populated dynamically per mode -->
+        </select>
+        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-ide-muted absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+      </div>
+
+      <!-- Auto-Run Toggle (Web & Markdown) -->
+      <label id="autorun-wrapper" class="hidden sm:flex items-center gap-1.5 text-xs text-ide-muted cursor-pointer bg-ide-bg border border-ide-border px-2.5 py-1.5 rounded-lg hover:text-ide-text transition-colors" title="Automatically run on code change">
+        <input type="checkbox" id="autorun-toggle" checked class="accent-ide-accent rounded cursor-pointer" />
+        <span>Auto-Run</span>
+      </label>
+
+      <!-- Primary Run / Execute Button -->
+      <button id="run-btn" class="bg-ide-green hover:brightness-110 active:scale-[0.98] text-white font-semibold text-xs px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 shadow-md transition-all cursor-pointer" title="Run Code (Ctrl+Enter / Cmd+Enter)">
+        <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+        <span id="run-btn-label">Run</span>
+        <kbd class="hidden xl:inline-block text-[10px] bg-black/20 px-1.5 py-0.5 rounded font-mono">Ctrl+↵</kbd>
+      </button>
+
+      <!-- JSON Minify Extra Button (Visible only in JSON Mode) -->
+      <button id="minify-btn" class="hidden bg-ide-hover hover:bg-ide-border text-ide-cyan border border-ide-border text-xs font-medium px-2.5 py-1.5 rounded-lg items-center gap-1.5 transition-colors cursor-pointer" title="Minify JSON">
+        <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Minify</span>
+      </button>
+
+      <!-- Theme Toggle Button (Black / White) -->
+      <button id="theme-toggle-btn" class="bg-ide-bg hover:bg-ide-hover text-ide-text border border-ide-border text-xs font-medium px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer" title="Switch between Black (Dark) and White (Light) Theme">
+        <i id="theme-icon-sun" data-lucide="sun" class="w-3.5 h-3.5 text-ide-yellow"></i>
+        <i id="theme-icon-moon" data-lucide="moon" class="w-3.5 h-3.5 text-ide-accent hidden"></i>
+        <span id="theme-toggle-label" class="hidden sm:inline">White</span>
+      </button>
+
+      <!-- Utility Action Buttons -->
+      <div class="flex items-center bg-ide-bg border border-ide-border rounded-lg p-0.5">
+        <button id="copy-btn" class="p-1.5 text-ide-muted hover:text-ide-text hover:bg-ide-hover rounded-md transition-colors cursor-pointer" title="Copy Active Code">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="download-btn" class="p-1.5 text-ide-muted hover:text-ide-text hover:bg-ide-hover rounded-md transition-colors cursor-pointer" title="Download File / Project (.zip)">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="reset-btn" class="p-1.5 text-ide-muted hover:text-ide-yellow hover:bg-ide-hover rounded-md transition-colors cursor-pointer" title="Reset Code to Template">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MOBILE TEMPLATE BAR (Shown on screens < lg) -->
+  <div class="lg:hidden bg-ide-panel border-b border-ide-border px-3 py-1.5 flex items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2 flex-1">
+      <span class="text-[11px] text-ide-muted font-medium">Template:</span>
+      <select id="template-select-mobile" class="bg-ide-bg border border-ide-border text-ide-text text-xs rounded-md px-2 py-1 flex-1 focus:outline-none focus:border-ide-accent">
+      </select>
+    </div>
+    <button id="mobile-toggle-view" class="md:hidden bg-ide-hover text-ide-accent border border-ide-border text-xs px-2.5 py-1 rounded-md font-medium flex items-center gap-1">
+      <i data-lucide="columns" class="w-3.5 h-3.5"></i>
+      <span id="mobile-view-label">Show Output</span>
+    </button>
+  </div>
+
+  <!-- MAIN WORKSPACE SPLIT PANE -->
+  <main id="workspace" class="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+
+    <!-- LEFT PANE: CODE EDITOR -->
+    <section id="editor-pane" class="w-full md:w-1/2 h-full flex flex-col bg-ide-panel overflow-hidden">
+      <!-- Editor File Tabs Bar -->
+      <div class="h-9 bg-ide-header border-b border-ide-border px-2 flex items-center justify-between shrink-0">
+        <!-- Web Mode File Tabs -->
+        <div id="web-tabs" class="flex items-center gap-1 h-full">
+          <button data-file="html" class="web-tab h-full px-3 text-xs font-mono flex items-center gap-1.5 border-b-2 border-ide-accent text-ide-text font-semibold bg-ide-panel/60 transition-colors cursor-pointer">
+            <span class="w-2 h-2 rounded-full bg-orange-400"></span>
+            index.html
+          </button>
+          <button data-file="css" class="web-tab h-full px-3 text-xs font-mono flex items-center gap-1.5 border-b-2 border-transparent text-ide-muted hover:text-ide-text transition-colors cursor-pointer">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            style.css
+          </button>
+          <button data-file="js" class="web-tab h-full px-3 text-xs font-mono flex items-center gap-1.5 border-b-2 border-transparent text-ide-muted hover:text-ide-text transition-colors cursor-pointer">
+            <span class="w-2 h-2 rounded-full bg-yellow-400"></span>
+            script.js
+          </button>
+        </div>
+
+        <!-- Single-File Mode Tab -->
+        <div id="single-tab" class="hidden items-center gap-2 h-full px-2">
+          <span id="single-tab-dot" class="w-2 h-2 rounded-full bg-ide-accent"></span>
+          <span id="single-tab-name" class="text-xs font-mono text-ide-text font-semibold">main.py</span>
+        </div>
+
+        <!-- Editor Status Info -->
+        <div class="flex items-center gap-3 text-[11px] font-mono text-ide-muted pr-1">
+          <span id="save-indicator" class="text-ide-green/80 hidden sm:inline">Saved</span>
+          <span id="cursor-pos">Ln 1, Col 1</span>
+        </div>
+      </div>
+
+      <!-- CodeMirror Container -->
+      <div id="editor-container" class="flex-1 relative overflow-hidden"></div>
+    </section>
+
+    <!-- VERTICAL RESIZER -->
+    <div id="v-resizer" class="resizer-v hidden md:block shrink-0" title="Drag to resize panes"></div>
+
+    <!-- RIGHT PANE: OUTPUT / PREVIEW / CONSOLE -->
+    <section id="output-pane" class="hidden md:flex w-full md:w-1/2 h-full flex-col bg-ide-bg overflow-hidden">
+
+      <!-- 1. WEB STUDIO OUTPUT (Preview Iframe + Integrated Console) -->
+      <div id="web-output-wrapper" class="flex-1 flex flex-col h-full overflow-hidden">
+        <!-- Preview Header -->
+        <div class="h-9 bg-ide-header border-b border-ide-border px-3 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2">
+            <i data-lucide="globe" class="w-3.5 h-3.5 text-ide-accent"></i>
+            <span class="text-xs font-medium text-ide-text">Live Browser Preview</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="refresh-preview-btn" class="text-ide-muted hover:text-ide-text p-1 rounded hover:bg-ide-hover transition-colors cursor-pointer" title="Reload Preview">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sandboxed Iframe Container -->
+        <div id="preview-container" class="flex-1 bg-white relative overflow-hidden">
+          <iframe id="web-preview-frame" sandbox="allow-scripts allow-modals allow-forms allow-popups" class="w-full h-full border-0 block bg-white"></iframe>
+        </div>
+
+        <!-- Horizontal Resizer between Preview and Web Console -->
+        <div id="h-resizer" class="resizer-h shrink-0" title="Drag to resize console"></div>
+
+        <!-- Integrated Web JS Console -->
+        <div id="web-console-panel" class="h-44 bg-ide-panel flex flex-col shrink-0">
+          <div class="h-8 bg-ide-header border-b border-ide-border px-3 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2">
+              <i data-lucide="terminal-square" class="w-3.5 h-3.5 text-ide-yellow"></i>
+              <span class="text-xs font-medium text-ide-text">Console</span>
+              <span id="web-console-badge" class="text-[10px] bg-ide-hover text-ide-muted px-1.5 py-0.2 rounded-full font-mono">0</span>
+            </div>
+            <button id="clear-web-console" class="text-[11px] text-ide-muted hover:text-ide-text flex items-center gap-1 px-2 py-0.5 rounded hover:bg-ide-hover transition-colors cursor-pointer">
+              <i data-lucide="trash-2" class="w-3 h-3"></i>
+              <span>Clear</span>
+            </button>
+          </div>
+          <div id="web-console-logs" class="flex-1 overflow-y-auto p-2.5 font-mono text-xs space-y-1 select-text">
+            <div class="text-ide-muted italic">Console ready. Logs from script.js will appear here...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. TERMINAL / CONSOLE OUTPUT (Python, JS, SQL, JSON) -->
+      <div id="terminal-output-wrapper" class="hidden flex-1 flex-col h-full overflow-hidden">
+        <!-- Terminal Header -->
+        <div class="h-9 bg-ide-header border-b border-ide-border px-3 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2">
+            <i data-lucide="terminal" class="w-3.5 h-3.5 text-ide-green"></i>
+            <span id="terminal-title" class="text-xs font-medium text-ide-text">Output Terminal</span>
+            <span id="exec-time-badge" class="hidden text-[11px] font-mono bg-ide-hover text-ide-cyan px-2 py-0.5 rounded">0ms</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="copy-output-btn" class="text-[11px] text-ide-muted hover:text-ide-text flex items-center gap-1 px-2 py-0.5 rounded hover:bg-ide-hover transition-colors cursor-pointer" title="Copy Output">
+              <i data-lucide="copy" class="w-3 h-3"></i>
+              <span>Copy</span>
+            </button>
+            <button id="clear-terminal-btn" class="text-[11px] text-ide-muted hover:text-ide-text flex items-center gap-1 px-2 py-0.5 rounded hover:bg-ide-hover transition-colors cursor-pointer">
+              <i data-lucide="trash-2" class="w-3 h-3"></i>
+              <span>Clear</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Runtime Loading Banner (Pyodide / SQL.js) -->
+        <div id="runtime-loader" class="hidden bg-ide-hover/90 border-b border-ide-accent/40 px-4 py-2.5 items-center gap-3 shrink-0">
+          <div class="w-4 h-4 border-2 border-ide-accent border-t-transparent rounded-full animate-spin-fast shrink-0"></div>
+          <div class="text-xs">
+            <p id="runtime-loader-title" class="font-medium text-ide-accent">Initializing Python 3.12 WebAssembly Runtime (Pyodide)...</p>
+            <p id="runtime-loader-sub" class="text-[11px] text-ide-muted">First-time download takes a few seconds, then runs instantaneously.</p>
+          </div>
+        </div>
+
+        <!-- Terminal Output Stream -->
+        <div id="terminal-logs" class="flex-1 overflow-y-auto p-4 font-mono text-xs sm:text-sm space-y-1.5 select-text bg-ide-bg">
+          <div class="text-ide-muted">Click <span class="text-ide-green font-semibold">Run</span> or press <kbd class="bg-ide-hover px-1.5 py-0.5 rounded text-ide-text">Ctrl + Enter</kbd> to execute code.</div>
+        </div>
+
+        <!-- Interactive Inline Stdin Input Bar (For Python input()) -->
+        <div id="stdin-bar" class="hidden bg-ide-panel border-t-2 border-ide-accent px-3 py-2.5 items-center gap-2 shrink-0">
+          <span class="text-xs font-mono text-ide-accent font-semibold shrink-0">stdin &gt;</span>
+          <input id="stdin-input" type="text" placeholder="Type input and press Enter..." class="flex-1 bg-ide-bg border border-ide-border rounded-md px-2.5 py-1 text-xs font-mono text-ide-text focus:outline-none focus:border-ide-accent" />
+          <button id="stdin-submit" class="bg-ide-accent hover:bg-ide-accentHover text-white font-semibold text-xs px-3 py-1 rounded-md cursor-pointer">Send</button>
+        </div>
+      </div>
+
+      <!-- 3. MARKDOWN LIVE PREVIEWER -->
+      <div id="markdown-output-wrapper" class="hidden flex-1 flex-col h-full overflow-hidden">
+        <div class="h-9 bg-ide-header border-b border-ide-border px-3 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2">
+            <i data-lucide="book-open" class="w-3.5 h-3.5 text-ide-purple"></i>
+            <span class="text-xs font-medium text-ide-text">Rendered Markdown Preview</span>
+          </div>
+          <button id="copy-html-btn" class="text-[11px] text-ide-muted hover:text-ide-text flex items-center gap-1 px-2 py-0.5 rounded hover:bg-ide-hover transition-colors cursor-pointer">
+            <i data-lucide="code" class="w-3 h-3"></i>
+            <span>Copy HTML</span>
+          </button>
+        </div>
+        <div id="markdown-preview" class="flex-1 overflow-y-auto p-6 markdown-body bg-ide-panel"></div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- APPLICATION LOGIC -->
+  <script>
+    // =========================================================================
+    // 1. STARTER TEMPLATES & SNIPPETS LIBRARY
+    // =========================================================================
+    const TEMPLATES = {
+      web: [
+        {
+          id: 'starfield',
+          name: 'Interactive Canvas Starfield',
+          html: [
+            '<canvas id="space"></canvas>',
+            '<div class="hud">',
+            '  <h1>Cosmic Warp Engine</h1>',
+            '  <p>Move your mouse or click &amp; hold to engage hyperdrive!</p>',
+            '  <button id="boostBtn">Toggle Hyperdrive</button>',
+            '</div>'
+          ].join('\n'),
+          css: `* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: #07080f;
+  color: #fff;
+  font-family: 'Inter', system-ui, sans-serif;
+  overflow: hidden;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+.hud {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  background: rgba(19, 20, 36, 0.65);
+  backdrop-filter: blur(12px);
+  padding: 2rem 2.5rem;
+  border-radius: 16px;
+  border: 1px solid rgba(122, 162, 247, 0.3);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+
+h1 {
+  font-size: 1.75rem;
+  background: linear-gradient(90deg, #7aa2f7, #bb9af7);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 0.5rem;
+}
+
+p {
+  color: #a9b1d6;
+  font-size: 0.9rem;
+  margin-bottom: 1.25rem;
+}
+
+button {
+  background: linear-gradient(135deg, #7aa2f7, #bb9af7);
+  color: #13141c;
+  border: none;
+  padding: 0.65rem 1.4rem;
+  font-weight: 700;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(122, 162, 247, 0.45);
+}`,
+          js: `const canvas = document.getElementById('space');
+const ctx = canvas.getContext('2d');
+const boostBtn = document.getElementById('boostBtn');
+
+let width, height, cx, cy;
+let speed = 4;
+let hyperdrive = false;
+
+function resize() {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+  cx = width / 2;
+  cy = height / 2;
+}
+window.addEventListener('resize', resize);
+resize();
+
+const stars = Array.from({ length: 280 }, () => ({
+  x: (Math.random() - 0.5) * width,
+  y: (Math.random() - 0.5) * height,
+  z: Math.random() * width
+}));
+
+boostBtn.addEventListener('click', () => {
+  hyperdrive = !hyperdrive;
+  speed = hyperdrive ? 24 : 4;
+  console.log('Hyperdrive status:', hyperdrive ? 'ENGAGED 🚀' : 'Normal Cruise');
+});
+
+function animate() {
+  ctx.fillStyle = hyperdrive ? 'rgba(7, 8, 15, 0.22)' : 'rgba(7, 8, 15, 0.65)';
+  ctx.fillRect(0, 0, width, height);
+
+  for (const star of stars) {
+    star.z -= speed;
+    if (star.z <= 1) {
+      star.z = width;
+      star.x = (Math.random() - 0.5) * width;
+      star.y = (Math.random() - 0.5) * height;
+    }
+
+    const sx = (star.x / star.z) * width + cx;
+    const sy = (star.y / star.z) * height + cy;
+    const radius = Math.max(0.5, (1 - star.z / width) * 3.2);
+
+    ctx.beginPath();
+    ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+    ctx.fillStyle = hyperdrive ? '#7dcfff' : '#c0caf5';
+    ctx.fill();
+  }
+  requestAnimationFrame(animate);
+}
+
+console.log('Starfield initialized with', stars.length, 'stars.');
+animate();`
+        },
+        {
+          id: 'neon-cards',
+          name: 'Glassmorphism Pricing UI',
+          html: `<div class="container">
+  <div class="card">
+    <span class="badge">STARTER</span>
+    <h2>$0<span>/mo</span></h2>
+    <p>Perfect for quick prototypes and experiments.</p>
+    <ul>
+      <li>✓ Unlimited public sandboxes</li>
+      <li>✓ Instant live preview</li>
+      <li>✓ Community templates</li>
+    </ul>
+    <button onclick="selectPlan('Starter')">Get Started</button>
+  </div>
+  <div class="card featured">
+    <span class="badge pro">PRO STUDIO</span>
+    <h2>$19<span>/mo</span></h2>
+    <p>Supercharge your workflow with cloud sync.</p>
+    <ul>
+      <li>✓ Private workspaces</li>
+      <li>✓ Custom domains &amp; SSL</li>
+      <li>✓ Real-time multiplayer</li>
+    </ul>
+    <button onclick="selectPlan('Pro Studio')">Upgrade Now</button>
+  </div>
+</div>`,
+          css: `body {
+  background: radial-gradient(circle at top right, #1e2030, #13141c);
+  color: #c0caf5;
+  font-family: system-ui, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 20px;
+}
+.container {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.card {
+  background: rgba(26, 27, 38, 0.85);
+  border: 1px solid #292e42;
+  border-radius: 16px;
+  padding: 28px;
+  width: 260px;
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+.card:hover {
+  transform: translateY(-6px);
+  border-color: #7aa2f7;
+}
+.card.featured {
+  border-color: #bb9af7;
+  box-shadow: 0 12px 35px rgba(187, 154, 247, 0.18);
+}
+.badge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: #24283b;
+  color: #7aa2f7;
+}
+.badge.pro {
+  background: rgba(187, 154, 247, 0.2);
+  color: #bb9af7;
+}
+h2 {
+  font-size: 2.2rem;
+  margin: 16px 0 8px;
+  color: #fff;
+}
+h2 span {
+  font-size: 0.95rem;
+  color: #565f89;
+}
+p {
+  font-size: 0.88rem;
+  color: #9aa5ce;
+  line-height: 1.5;
+}
+ul {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0;
+  font-size: 0.88rem;
+  space-y: 8px;
+}
+li {
+  margin-bottom: 8px;
+}
+button {
+  width: 100%;
+  padding: 10px;
+  border-radius: 10px;
+  border: none;
+  font-weight: 600;
+  cursor: pointer;
+  background: #7aa2f7;
+  color: #13141c;
+  transition: opacity 0.2s;
+}
+button:hover {
+  opacity: 0.9;
+}`,
+          js: `function selectPlan(planName) {
+  console.log(\`User selected the \${planName} plan!\`);
+}`
+        }
+      ],
+      python: [
+        {
+          id: 'py-algorithms',
+          name: 'Fibonacci & Data Structures',
+          code: `import math
+import json
+from datetime import datetime
+
+def fibonacci_sequence(n):
+    """Generate the first n Fibonacci numbers."""
+    seq = [0, 1]
+    while len(seq) < n:
+        seq.append(seq[-1] + seq[-2])
+    return seq[:n]
+
+def analyze_numbers(nums):
+    return {
+        "count": len(nums),
+        "sum": sum(nums),
+        "mean": round(sum(nums) / len(nums), 2),
+        "max": max(nums),
+        "golden_ratio_approx": round(nums[-1] / nums[-2], 6)
+    }
+
+print(f"🐍 Python 3 Execution @ {datetime.now().strftime('%H:%M:%S')}")
+print("-" * 45)
+
+fib = fibonacci_sequence(12)
+print("First 12 Fibonacci numbers:", fib)
+
+stats = analyze_numbers(fib)
+print("\\nStatistical Analysis (JSON):")
+print(json.dumps(stats, indent=2))
+`
+        },
+        {
+          id: 'py-interactive',
+          name: 'Interactive Number Guessing Game (input)',
+          code: `import random
+
+print("🎲 Welcome to the Python Number Guessing Game!")
+secret = random.randint(1, 20)
+attempts = 0
+
+while True:
+    guess_str = input("Guess a number between 1 and 20: ")
+    if not guess_str.strip().isdigit():
+        print("⚠️ Please enter a valid positive integer.")
+        continue
+
+    guess = int(guess_str)
+    attempts += 1
+
+    if guess < secret:
+        print("📉 Too low! Try higher.")
+    elif guess > secret:
+        print("📈 Too high! Try lower.")
+    else:
+        print(f"🎉 Spot on! You guessed {secret} in {attempts} attempts!")
+        break
+`
+        }
+      ],
+      js: [
+        {
+          id: 'js-modern',
+          name: 'Modern ES2024 Array & Map Pipelines',
+          code: `// Standalone JavaScript Playground
+const developers = [
+  { name: "Ada Lovelace", role: "Architect", stack: ["Python", "Math"], commits: 420 },
+  { name: "Linus Torvalds", role: "Systems", stack: ["C", "Git"], commits: 980 },
+  { name: "Grace Hopper", role: "Compiler", stack: ["COBOL", "Assembly"], commits: 615 },
+  { name: "Brendan Eich", role: "Web", stack: ["JavaScript", "Rust"], commits: 540 }
+];
+
+console.log("🚀 Analyzing Engineering Leaderboard...");
+
+const ranked = developers
+  .filter(dev => dev.commits > 450)
+  .sort((a, b) => b.commits - a.commits)
+  .map((dev, idx) => \`#\${idx + 1} \${dev.name} (\${dev.role}) — \${dev.commits} commits\`);
+
+console.log(ranked.join("\\n"));
+
+const totalCommits = developers.reduce((acc, d) => acc + d.commits, 0);
+console.log("\\nTotal Organization Commits:", totalCommits);
+console.warn("Note: Async promises and timers are also supported!");
+`
+        },
+        {
+          id: 'js-async',
+          name: 'Async / Promise Simulation',
+          code: `const delay = (ms) => new Promise(res => setTimeout(res, ms));
+
+async function fetchUserProfile(userId) {
+  console.log(\`Fetching profile for user #\${userId}...\`);
+  await delay(450);
+  return {
+    id: userId,
+    username: "cyber_coder",
+    badges: ["Early Adopter", "Bug Hunter", "100 Day Streak"]
+  };
+}
+
+(async () => {
+  const profile = await fetchUserProfile(101);
+  console.log("Profile Loaded:", profile);
+})();
+`
+        }
+      ],
+      sql: [
+        {
+          id: 'sql-ecommerce',
+          name: 'Users & Orders Relational Query',
+          code: `-- SQLite In-Browser Database (powered by sql.js)
+CREATE TABLE users (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  country TEXT,
+  tier TEXT
+);
+
+CREATE TABLE orders (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER,
+  product TEXT,
+  amount REAL,
+  FOREIGN KEY(user_id) REFERENCES users(id)
+);
+
+INSERT INTO users VALUES
+  (1, 'Elena Rostova', 'Germany', 'Pro'),
+  (2, 'Marcus Vance', 'Canada', 'Enterprise'),
+  (3, 'Sora Takahashi', 'Japan', 'Pro'),
+  (4, 'Liam O''Connor', 'Ireland', 'Starter');
+
+INSERT INTO orders VALUES
+  (101, 1, 'Mechanical Keyboard', 149.99),
+  (102, 2, 'Ultrawide Monitor', 699.00),
+  (103, 1, 'USB-C Dock', 89.50),
+  (104, 3, 'Noise Cancelling Headphones', 299.00),
+  (105, 2, 'Ergonomic Chair', 540.00);
+
+-- Query total spend per customer
+SELECT
+  u.name AS customer_name,
+  u.country,
+  u.tier,
+  COUNT(o.id) AS total_orders,
+  ROUND(SUM(o.amount), 2) AS total_spent_usd
+FROM users u
+LEFT JOIN orders o ON u.id = o.user_id
+GROUP BY u.id
+ORDER BY total_spent_usd DESC;
+`
+        }
+      ],
+      markdown: [
+        {
+          id: 'md-readme',
+          name: 'Project Architecture README',
+          code: `# 🚀 CodeForge Studio Documentation
+
+Welcome to **CodeForge Studio** — a multi-language browser IDE powered by WebAssembly and modern web standards.
+
+## ✨ Supported Runtimes
+
+| Language / Format | Engine | Key Capabilities |
+| :--- | :--- | :--- |
+| **HTML / CSS / JS** | Sandboxed Iframe | Live preview + \`console\` interception |
+| **Python 3** | Pyodide (WASM) | Full stdlib + interactive \`input()\` |
+| **JavaScript** | Native V8 / SpiderMonkey | Instant execution + \`async/await\` |
+| **SQL (SQLite)** | \`sql.js\` (WASM) | In-memory relational tables & queries |
+| **Markdown** | \`marked.js\` | Live GitHub-flavored rendering |
+| **JSON** | Native Parser | Validation, formatting & minification |
+
+## 🧠 Quick Tips
+
+1. Press **\`Ctrl + Enter\`** (or **\`Cmd + Enter\`**) anytime to execute your code.
+2. Drag the **center divider** to resize the editor and output panels.
+3. Your work is automatically persisted in \`localStorage\`.
+
+\`\`\`python
+def greet(name: str) -> str:
+    return f"Hello, {name}! Ready to build?"
+
+print(greet("Developer"))
+\`\`\`
+
+> "Any sufficiently advanced technology is indistinguishable from magic." — *Arthur C. Clarke*
+`
+        }
+      ],
+      json: [
+        {
+          id: 'json-config',
+          name: 'Workspace Manifest JSON',
+          code: `{"workspace":{"name":"codeforge-app","version":"2.4.0","private":true,"runtime":{"python":"3.12-pyodide","sqlite":"3.45-wasm","node":"browser-es2024"},"features":["syntax-highlighting","split-panes","local-storage-sync","zip-export"],"contributors":[{"id":1,"handle":"alex_dev","role":"maintainer"},{"id":2,"handle":"samira_ui","role":"designer"}]}}`
+        }
+      ]
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE & STORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'codeforge_studio_v1';
+
+    const defaultState = {
+      theme: 'dark',
+      mode: 'web',
+      activeWebFile: 'html',
+      autoRun: true,
+      code: {
+        web: {
+          html: TEMPLATES.web[0].html,
+          css: TEMPLATES.web[0].css,
+          js: TEMPLATES.web[0].js,
+        },
+        python: TEMPLATES.python[0].code,
+        js: TEMPLATES.js[0].code,
+        sql: TEMPLATES.sql[0].code,
+        markdown: TEMPLATES.markdown[0].code,
+        json: TEMPLATES.json[0].code,
+      }
+    };
+
+    let state = loadState();
+    let editor = null;
+    let pyodideInstance = null;
+    let pyodideLoadingPromise = null;
+    let sqlJsInstance = null;
+    let sqlJsLoadingPromise = null;
+    let autoRunTimer = null;
+    let webConsoleCount = 0;
+    let stdinResolver = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(defaultState),
+          ...parsed,
+          code: {
+            ...structuredClone(defaultState.code),
+            ...(parsed.code || {}),
+            web: {
+              ...structuredClone(defaultState.code.web),
+              ...((parsed.code && parsed.code.web) || {})
+            }
+          }
+        };
+      } catch (e) {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const indicator = document.getElementById('save-indicator');
+        if (indicator) {
+          indicator.textContent = 'Saved';
+          indicator.classList.remove('opacity-0');
+        }
+      } catch (e) {
+        console.warn('Could not save state to localStorage:', e);
+      }
+    }
+
+    // =========================================================================
+    // 3. DOM ELEMENTS & CODEMIRROR INITIALIZATION
+    // =========================================================================
+    const els = {
+      modeBtns: document.querySelectorAll('.mode-btn'),
+      templateSelect: document.getElementById('template-select'),
+      templateSelectMobile: document.getElementById('template-select-mobile'),
+      autoRunWrapper: document.getElementById('autorun-wrapper'),
+      autoRunToggle: document.getElementById('autorun-toggle'),
+      runBtn: document.getElementById('run-btn'),
+      runBtnLabel: document.getElementById('run-btn-label'),
+      minifyBtn: document.getElementById('minify-btn'),
+      themeToggleBtn: document.getElementById('theme-toggle-btn'),
+      themeIconSun: document.getElementById('theme-icon-sun'),
+      themeIconMoon: document.getElementById('theme-icon-moon'),
+      themeToggleLabel: document.getElementById('theme-toggle-label'),
+      brandTitle: document.getElementById('brand-title'),
+      copyBtn: document.getElementById('copy-btn'),
+      downloadBtn: document.getElementById('download-btn'),
+      resetBtn: document.getElementById('reset-btn'),
+      webTabs: document.getElementById('web-tabs'),
+      webTabBtns: document.querySelectorAll('.web-tab'),
+      singleTab: document.getElementById('single-tab'),
+      singleTabName: document.getElementById('single-tab-name'),
+      singleTabDot: document.getElementById('single-tab-dot'),
+      cursorPos: document.getElementById('cursor-pos'),
+      editorContainer: document.getElementById('editor-container'),
+      editorPane: document.getElementById('editor-pane'),
+      outputPane: document.getElementById('output-pane'),
+      mobileToggleView: document.getElementById('mobile-toggle-view'),
+      mobileViewLabel: document.getElementById('mobile-view-label'),
+      webOutputWrapper: document.getElementById('web-output-wrapper'),
+      webPreviewFrame: document.getElementById('web-preview-frame'),
+      refreshPreviewBtn: document.getElementById('refresh-preview-btn'),
+      webConsoleLogs: document.getElementById('web-console-logs'),
+      webConsoleBadge: document.getElementById('web-console-badge'),
+      clearWebConsole: document.getElementById('clear-web-console'),
+      terminalOutputWrapper: document.getElementById('terminal-output-wrapper'),
+      terminalTitle: document.getElementById('terminal-title'),
+      execTimeBadge: document.getElementById('exec-time-badge'),
+      runtimeLoader: document.getElementById('runtime-loader'),
+      runtimeLoaderTitle: document.getElementById('runtime-loader-title'),
+      runtimeLoaderSub: document.getElementById('runtime-loader-sub'),
+      terminalLogs: document.getElementById('terminal-logs'),
+      copyOutputBtn: document.getElementById('copy-output-btn'),
+      clearTerminalBtn: document.getElementById('clear-terminal-btn'),
+      stdinBar: document.getElementById('stdin-bar'),
+      stdinInput: document.getElementById('stdin-input'),
+      stdinSubmit: document.getElementById('stdin-submit'),
+      markdownOutputWrapper: document.getElementById('markdown-output-wrapper'),
+      markdownPreview: document.getElementById('markdown-preview'),
+      copyHtmlBtn: document.getElementById('copy-html-btn'),
+    };
+
+    function applyTheme(theme) {
+      const isLight = theme === 'light';
+      state.theme = isLight ? 'light' : 'dark';
+      document.documentElement.classList.toggle('light', isLight);
+      document.documentElement.classList.toggle('dark', !isLight);
+
+      if (els.themeIconSun && els.themeIconMoon && els.themeToggleLabel) {
+        els.themeIconSun.classList.toggle('hidden', isLight);
+        els.themeIconMoon.classList.toggle('hidden', !isLight);
+        els.themeToggleLabel.textContent = isLight ? 'Black' : 'White';
+      }
+
+      if (els.brandTitle) {
+        els.brandTitle.classList.toggle('text-white', !isLight);
+        els.brandTitle.classList.toggle('text-slate-900', isLight);
+      }
+
+      if (editor) {
+        editor.setOption('theme', isLight ? 'default' : 'material-ocean');
+        editor.refresh();
+      }
+    }
+
+    function toggleTheme() {
+      const nextTheme = state.theme === 'light' ? 'dark' : 'light';
+      applyTheme(nextTheme);
+      saveState();
+      showToast(`Switched to ${nextTheme === 'light' ? 'White (Light)' : 'Black (Dark)'} theme`, 'info');
+    }
+
+    function initEditor() {
+      editor = CodeMirror(els.editorContainer, {
+        value: getCurrentCode(),
+        mode: getCodeMirrorMode(),
+        theme: state.theme === 'light' ? 'default' : 'material-ocean',
+        lineNumbers: true,
+        autoCloseBrackets: true,
+        autoCloseTags: true,
+        matchBrackets: true,
+        styleActiveLine: true,
+        tabSize: 2,
+        indentUnit: 2,
+        indentWithTabs: false,
+        lineWrapping: false,
+        extraKeys: {
+          'Ctrl-Enter': () => executeCurrentMode(),
+          'Cmd-Enter': () => executeCurrentMode(),
+          'Tab': (cm) => {
+            if (cm.somethingSelected()) {
+              cm.indentSelection('add');
+            } else {
+              cm.replaceSelection('  ', 'end');
+            }
+          }
+        }
+      });
+
+      editor.on('change', () => {
+        setCurrentCode(editor.getValue());
+        document.getElementById('save-indicator').textContent = 'Saving...';
+        clearTimeout(autoRunTimer);
+        autoRunTimer = setTimeout(() => {
+          saveState();
+          if (state.autoRun && (state.mode === 'web' || state.mode === 'markdown')) {
+            executeCurrentMode();
+          }
+        }, 450);
+      });
+
+      editor.on('cursorActivity', () => {
+        const pos = editor.getCursor();
+        els.cursorPos.textContent = `Ln ${pos.line + 1}, Col ${pos.ch + 1}`;
+      });
+    }
+
+    function getCurrentCode() {
+      if (state.mode === 'web') {
+        return state.code.web[state.activeWebFile] || '';
+      }
+      return state.code[state.mode] || '';
+    }
+
+    function setCurrentCode(val) {
+      if (state.mode === 'web') {
+        state.code.web[state.activeWebFile] = val;
+      } else {
+        state.code[state.mode] = val;
+      }
+    }
+
+    function getCodeMirrorMode() {
+      if (state.mode === 'web') {
+        if (state.activeWebFile === 'html') return 'htmlmixed';
+        if (state.activeWebFile === 'css') return 'css';
+        return 'javascript';
+      }
+      const map = {
+        python: 'python',
+        js: 'javascript',
+        sql: 'sql',
+        markdown: 'markdown',
+        json: { name: 'javascript', json: true }
+      };
+      return map[state.mode] || 'javascript';
+    }
+
+    // =========================================================================
+    // 4. MODE SWITCHING & UI SYNCHRONIZATION
+    // =========================================================================
+    function switchMode(newMode) {
+      state.mode = newMode;
+      saveState();
+
+      // Update Mode Switcher Pills
+      els.modeBtns.forEach(btn => {
+        const isActive = btn.dataset.mode === newMode;
+        if (isActive) {
+          btn.className = 'mode-btn px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all bg-ide-hover text-ide-accent shadow-sm cursor-pointer';
+        } else {
+          btn.className = 'mode-btn px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all text-ide-muted hover:text-ide-text cursor-pointer';
+        }
+      });
+
+      // Update File Tabs Bar
+      if (newMode === 'web') {
+        els.webTabs.classList.remove('hidden');
+        els.singleTab.classList.add('hidden');
+        els.singleTab.classList.remove('flex');
+        switchWebFile(state.activeWebFile, false);
+      } else {
+        els.webTabs.classList.add('hidden');
+        els.singleTab.classList.remove('hidden');
+        els.singleTab.classList.add('flex');
+
+        const fileMeta = {
+          python: { name: 'main.py', color: 'bg-emerald-400' },
+          js: { name: 'index.js', color: 'bg-yellow-400' },
+          sql: { name: 'query.sql', color: 'bg-sky-400' },
+          markdown: { name: 'README.md', color: 'bg-purple-400' },
+          json: { name: 'data.json', color: 'bg-amber-400' }
+        }[newMode];
+
+        els.singleTabName.textContent = fileMeta.name;
+        els.singleTabDot.className = `w-2 h-2 rounded-full ${fileMeta.color}`;
+      }
+
+      // Update Editor Content & Mode
+      editor.setOption('mode', getCodeMirrorMode());
+      editor.setValue(getCurrentCode());
+      setTimeout(() => editor.refresh(), 20);
+
+      // Update Toolbar Controls per Mode
+      els.autoRunWrapper.classList.toggle('hidden', !(newMode === 'web' || newMode === 'markdown'));
+      els.autoRunWrapper.classList.toggle('sm:flex', (newMode === 'web' || newMode === 'markdown'));
+      els.minifyBtn.classList.toggle('hidden', newMode !== 'json');
+      els.minifyBtn.classList.toggle('flex', newMode === 'json');
+
+      const runLabels = {
+        web: 'Run Preview',
+        python: 'Run Python',
+        js: 'Run JS',
+        sql: 'Execute SQL',
+        markdown: 'Render MD',
+        json: 'Format & Validate'
+      };
+      els.runBtnLabel.textContent = runLabels[newMode] || 'Run';
+
+      // Switch Right Output View
+      els.webOutputWrapper.classList.add('hidden');
+      els.terminalOutputWrapper.classList.add('hidden');
+      els.terminalOutputWrapper.classList.remove('flex');
+      els.markdownOutputWrapper.classList.add('hidden');
+      els.markdownOutputWrapper.classList.remove('flex');
+      els.execTimeBadge.classList.add('hidden');
+      hideStdinPrompt();
+
+      if (newMode === 'web') {
+        els.webOutputWrapper.classList.remove('hidden');
+        runWebPreview();
+      } else if (newMode === 'markdown') {
+        els.markdownOutputWrapper.classList.remove('hidden');
+        els.markdownOutputWrapper.classList.add('flex');
+        renderMarkdown();
+      } else {
+        els.terminalOutputWrapper.classList.remove('hidden');
+        els.terminalOutputWrapper.classList.add('flex');
+        const titles = {
+          python: 'Python 3.12 Terminal (Pyodide)',
+          js: 'JavaScript Console Output',
+          sql: 'SQLite Query Results (sql.js)',
+          json: 'JSON Validator & Formatter'
+        };
+        els.terminalTitle.textContent = titles[newMode];
+        clearTerminal();
+        if (newMode === 'json') {
+          formatAndValidateJson(false);
+        }
+      }
+
+      populateTemplates();
+    }
+
+    function switchWebFile(fileKey, updateEditor = true) {
+      state.activeWebFile = fileKey;
+      saveState();
+
+      els.webTabBtns.forEach(btn => {
+        const active = btn.dataset.file === fileKey;
+        if (active) {
+          btn.className = 'web-tab h-full px-3 text-xs font-mono flex items-center gap-1.5 border-b-2 border-ide-accent text-ide-text font-semibold bg-ide-panel/60 transition-colors cursor-pointer';
+        } else {
+          btn.className = 'web-tab h-full px-3 text-xs font-mono flex items-center gap-1.5 border-b-2 border-transparent text-ide-muted hover:text-ide-text transition-colors cursor-pointer';
+        }
+      });
+
+      if (updateEditor) {
+        editor.setOption('mode', getCodeMirrorMode());
+        editor.setValue(getCurrentCode());
+        editor.focus();
+      }
+    }
+
+    function populateTemplates() {
+      const list = TEMPLATES[state.mode] || [];
+      const optionsHtml = list.map((tpl, idx) => `<option value="${idx}">${tpl.name}</option>`).join('');
+      els.templateSelect.innerHTML = optionsHtml;
+      els.templateSelectMobile.innerHTML = optionsHtml;
+    }
+
+    function applyTemplate(index) {
+      const tpl = (TEMPLATES[state.mode] || [])[index];
+      if (!tpl) return;
+
+      if (state.mode === 'web') {
+        state.code.web = { html: tpl.html, css: tpl.css, js: tpl.js };
+      } else {
+        state.code[state.mode] = tpl.code;
+      }
+      saveState();
+      editor.setValue(getCurrentCode());
+      executeCurrentMode();
+      showToast(`Loaded template: ${tpl.name}`, 'info');
+    }
+
+    // =========================================================================
+    // 5. EXECUTION ENGINES (WEB, PYTHON, JS, SQL, MARKDOWN, JSON)
+    // =========================================================================
+    function executeCurrentMode() {
+      // On mobile, automatically reveal output when user clicks Run
+      if (window.innerWidth < 768 && els.outputPane.classList.contains('hidden')) {
+        toggleMobilePane();
+      }
+
+      switch (state.mode) {
+        case 'web':
+          runWebPreview();
+          break;
+        case 'python':
+          runPythonCode();
+          break;
+        case 'js':
+          runJavaScriptCode();
+          break;
+        case 'sql':
+          runSqlCode();
+          break;
+        case 'markdown':
+          renderMarkdown();
+          break;
+        case 'json':
+          formatAndValidateJson(false);
+          break;
+      }
+    }
+
+    // --- 5A. WEB STUDIO ENGINE ---
+    function runWebPreview() {
+      clearWebConsole();
+      const { html, css, js } = state.code.web;
+      const openScript = '<' + 'script>';
+      const closeScript = '<' + '/script>';
+
+      // Console interceptor injected into the sandboxed iframe
+      const consoleHookScript = [
+        openScript,
+        '(function() {',
+        '  const send = (type, args) => {',
+        '    try {',
+        '      const serialized = Array.from(args).map(a => {',
+        '        if (typeof a === "object" && a !== null) {',
+        '          try { return JSON.stringify(a, null, 2); } catch(e) { return String(a); }',
+        '        }',
+        '        return String(a);',
+        '      });',
+        '      window.parent.postMessage({ source: "codeforge-web-console", type, args: serialized }, "*");',
+        '    } catch (err) {}',
+        '  };',
+        '  const origLog = console.log;',
+        '  const origWarn = console.warn;',
+        '  const origError = console.error;',
+        '  console.log = function() { send("log", arguments); origLog.apply(console, arguments); };',
+        '  console.warn = function() { send("warn", arguments); origWarn.apply(console, arguments); };',
+        '  console.error = function() { send("error", arguments); origError.apply(console, arguments); };',
+        '  window.onerror = function(msg, url, line) {',
+        '    send("error", [msg + " (Line " + line + ")"]);',
+        '  };',
+        '})();',
+        closeScript
+      ].join('\n');
+
+      // Build clean full HTML document safely without literal closing tags in source
+      const styleTag = '<style>\n' + css + '\n<' + '/style>';
+      const scriptTag = openScript + '\ntry {\n' + js + '\n} catch (err) { console.error(err.toString()); }\n' + closeScript;
+
+      const combinedDoc = [
+        '<!DOCTYPE html>',
+        '<html lang="en">',
+        '<head>',
+        '<meta charset="UTF-8" />',
+        '<meta name="viewport" content="width=device-width, initial-scale=1.0" />',
+        consoleHookScript,
+        styleTag,
+        '<' + '/head>',
+        '<body>',
+        html,
+        scriptTag,
+        '<' + '/body>',
+        '<' + '/html>'
+      ].join('\n');
+
+      els.webPreviewFrame.srcdoc = combinedDoc;
+    }
+
+    window.addEventListener('message', (event) => {
+      if (event.data && event.data.source === 'codeforge-web-console') {
+        appendWebConsoleLog(event.data.type, event.data.args.join(' '));
+      }
+    });
+
+    function appendWebConsoleLog(type, text) {
+      if (webConsoleCount === 0) {
+        els.webConsoleLogs.innerHTML = '';
+      }
+      webConsoleCount++;
+      els.webConsoleBadge.textContent = webConsoleCount;
+
+      const row = document.createElement('div');
+      const colorClass = type === 'error'
+        ? 'text-ide-red bg-ide-red/10 border-l-2 border-ide-red'
+        : type === 'warn'
+        ? 'text-ide-yellow bg-ide-yellow/10 border-l-2 border-ide-yellow'
+        : 'text-ide-text border-l-2 border-ide-accent/40';
+
+      row.className = `px-2 py-1 rounded-r whitespace-pre-wrap break-words ${colorClass}`;
+      row.textContent = text;
+      els.webConsoleLogs.appendChild(row);
+      els.webConsoleLogs.scrollTop = els.webConsoleLogs.scrollHeight;
+    }
+
+    function clearWebConsole() {
+      webConsoleCount = 0;
+      els.webConsoleBadge.textContent = '0';
+      els.webConsoleLogs.innerHTML = '<div class="text-ide-muted italic">Console ready. Logs from script.js will appear here...</div>';
+    }
+
+    // --- 5B. PYTHON 3 ENGINE (PYODIDE) ---
+    async function ensurePyodide() {
+      if (pyodideInstance) return pyodideInstance;
+      if (pyodideLoadingPromise) return pyodideLoadingPromise;
+
+      els.runtimeLoader.classList.remove('hidden');
+      els.runtimeLoader.classList.add('flex');
+      els.runtimeLoaderTitle.textContent = 'Initializing Python 3.12 WebAssembly Runtime (Pyodide)...';
+      els.runtimeLoaderSub.textContent = 'Downloading from jsDelivr CDN (~10MB) on first run. Subsequent runs are instant.';
+
+      const loadingNotice = document.createElement('div');
+      loadingNotice.id = 'py-init-terminal-msg';
+      loadingNotice.className = 'flex items-center gap-2.5 text-ide-accent bg-ide-panel border border-ide-border rounded-lg px-3 py-2.5 mb-3 text-xs';
+      loadingNotice.innerHTML = `
+        <span class="w-3.5 h-3.5 border-2 border-ide-accent border-t-transparent rounded-full animate-spin-fast inline-block shrink-0"></span>
+        <span>Booting Python 3.12 WebAssembly environment from jsDelivr CDN...</span>
+      `;
+      els.terminalLogs.appendChild(loadingNotice);
+
+      pyodideLoadingPromise = new Promise((resolve, reject) => {
+        const loadRuntime = async () => {
+          try {
+            const py = await window.loadPyodide({
+              indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/'
+            });
+            pyodideInstance = py;
+            resolve(py);
+          } catch (err) {
+            pyodideLoadingPromise = null;
+            reject(err);
+          }
+        };
+
+        if (typeof window.loadPyodide === 'function') {
+          loadRuntime();
+          return;
+        }
+
+        const existingScript = document.querySelector('script[data-pyodide-sdk]');
+        if (existingScript) {
+          existingScript.addEventListener('load', loadRuntime, { once: true });
+          existingScript.addEventListener('error', () => {
+            pyodideLoadingPromise = null;
+            reject(new Error('Failed to load Pyodide script from jsDelivr CDN.'));
+          }, { once: true });
+          return;
+        }
+
+        const script = document.createElement('script');
+        script.dataset.pyodideSdk = 'true';
+        script.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
+        script.crossOrigin = 'anonymous';
+        script.onload = loadRuntime;
+        script.onerror = () => {
+          pyodideLoadingPromise = null;
+          reject(new Error('Failed to load Pyodide script from jsDelivr CDN. Check your internet connection.'));
+        };
+        document.head.appendChild(script);
+      });
+
+      try {
+        return await pyodideLoadingPromise;
+      } finally {
+        els.runtimeLoader.classList.add('hidden');
+        els.runtimeLoader.classList.remove('flex');
+        const msgEl = document.getElementById('py-init-terminal-msg');
+        if (msgEl) msgEl.remove();
+      }
+    }
+
+    function requestInteractiveInput(promptText) {
+      return new Promise((resolve) => {
+        if (promptText) {
+          appendTerminalLine(promptText, 'text-ide-cyan', true);
+        }
+        els.stdinBar.classList.remove('hidden');
+        els.stdinBar.classList.add('flex');
+        els.stdinInput.value = '';
+        els.stdinInput.focus();
+        stdinResolver = (val) => {
+          hideStdinPrompt();
+          appendTerminalLine(`${val}\n`, 'text-ide-accent font-semibold', true);
+          resolve(val);
+        };
+      });
+    }
+
+    function hideStdinPrompt() {
+      els.stdinBar.classList.add('hidden');
+      els.stdinBar.classList.remove('flex');
+      stdinResolver = null;
+    }
+
+    els.stdinSubmit.addEventListener('click', () => {
+      if (stdinResolver) stdinResolver(els.stdinInput.value);
+    });
+
+    els.stdinInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && stdinResolver) {
+        e.preventDefault();
+        stdinResolver(els.stdinInput.value);
+      }
+    });
+
+    async function runPythonCode() {
+      clearTerminal();
+      hideStdinPrompt();
+      els.execTimeBadge.classList.add('hidden');
+      const code = state.code.python;
+
+      if (!code.trim()) {
+        appendTerminalLine('⚠️ Editor is empty. Enter Python code and click Run.', 'text-ide-yellow');
+        return;
+      }
+
+      try {
+        const py = await ensurePyodide();
+        const startTime = performance.now();
+
+        // Configure native Pyodide batched + unbuffered stdout/stderr streaming
+        if (typeof py.setStdout === 'function') {
+          py.setStdout({
+            batched: (line) => appendTerminalLine(line, 'text-ide-text')
+          });
+        }
+        if (typeof py.setStderr === 'function') {
+          py.setStderr({
+            batched: (line) => appendTerminalLine(line, 'text-ide-red')
+          });
+        }
+
+        // Expose immediate character-level flush & async input bridge to Python
+        window.__pyWriteStdout = (txt) => appendTerminalLine(txt, 'text-ide-text', true);
+        window.__pyWriteStderr = (txt) => appendTerminalLine(txt, 'text-ide-red', true);
+        window.__pyCustomInput = async (promptMsg = '') => {
+          return await requestInteractiveInput(String(promptMsg));
+        };
+
+        // Install unbuffered StringIO-backed sys.stdout/stderr & AST input() preprocessor
+        await py.runPythonAsync(`
+import sys, io, ast, builtins, js
+
+class _ImmediateStream(io.StringIO):
+    def __init__(self, writer):
+        super().__init__()
+        self._writer = writer
+
+    def write(self, s):
+        if s:
+            self._writer(str(s))
+        return len(s)
+
+    def flush(self):
+        pass
+
+sys.stdout = _ImmediateStream(js.__pyWriteStdout)
+sys.stderr = _ImmediateStream(js.__pyWriteStderr)
+
+class _AsyncInputTransformer(ast.NodeTransformer):
+    def __init__(self):
+        self.used_input = False
+        self.async_funcs = set()
+
+    def visit_Call(self, node):
+        self.generic_visit(node)
+        if isinstance(node.func, ast.Name) and node.func.id == 'input':
+            self.used_input = True
+            new_call = ast.Call(
+                func=ast.Name(id='_custom_input', ctx=ast.Load()),
+                args=node.args,
+                keywords=node.keywords
+            )
+            return ast.Await(value=new_call)
+        return node
+
+    def visit_FunctionDef(self, node):
+        prev_used = self.used_input
+        self.used_input = False
+        self.generic_visit(node)
+        if self.used_input:
+            self.async_funcs.add(node.name)
+            async_node = ast.AsyncFunctionDef(
+                name=node.name,
+                args=node.args,
+                body=node.body,
+                decorator_list=node.decorator_list,
+                returns=node.returns,
+                type_comment=getattr(node, 'type_comment', None)
+            )
+            self.used_input = prev_used or True
+            return ast.copy_location(async_node, node)
+        self.used_input = prev_used
+        return node
+
+def _prepare_user_code(source_code):
+    try:
+        tree = ast.parse(source_code, mode='exec')
+    except SyntaxError:
+        return source_code, False
+
+    transformer = _AsyncInputTransformer()
+    new_tree = transformer.visit(tree)
+
+    if transformer.async_funcs:
+        class _AwaitCallsTransformer(ast.NodeTransformer):
+            def visit_Call(self, node):
+                self.generic_visit(node)
+                if isinstance(node.func, ast.Name) and node.func.id in transformer.async_funcs:
+                    return ast.Await(value=node)
+                return node
+        new_tree = _AwaitCallsTransformer().visit(new_tree)
+
+    if not transformer.used_input:
+        return source_code, False
+
+    ast.fix_missing_locations(new_tree)
+    return ast.unparse(new_tree), True
+`);
+
+        py.globals.set('__user_source__', code);
+        py.globals.set('_custom_input', window.__pyCustomInput);
+
+        await py.runPythonAsync(`
+_transformed_src, _needs_async = _prepare_user_code(__user_source__)
+if _needs_async:
+    _wrapped_lines = ["async def __codeforge_runner():"]
+    for _ln in _transformed_src.splitlines():
+        _wrapped_lines.append("    " + _ln)
+    _wrapped_lines.append("await __codeforge_runner()")
+    _exec_globals = {"__name__": "__main__", "_custom_input": _custom_input}
+    exec(compile("\\n".join(_wrapped_lines), "<codeforge>", "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), _exec_globals)
+    _coro = eval("__codeforge_runner()", _exec_globals)
+    await _coro
+else:
+    _exec_globals = {"__name__": "__main__"}
+    exec(compile(__user_source__, "<codeforge>", "exec"), _exec_globals)
+`);
+
+        const elapsed = Math.round(performance.now() - startTime);
+        els.execTimeBadge.textContent = `${elapsed}ms`;
+        els.execTimeBadge.classList.remove('hidden');
+        appendTerminalLine(`\n[Process exited cleanly in ${elapsed}ms]`, 'text-ide-muted text-xs mt-2');
+      } catch (err) {
+        hideStdinPrompt();
+        const rawErr = err && err.message ? err.message : String(err);
+        // Clean internal runner stack frames while preserving user line numbers and tracebacks
+        const cleanedErr = rawErr
+          .split('\n')
+          .filter(line => !line.includes('_prepare_user_code') && !line.includes('__codeforge_runner'))
+          .join('\n');
+        appendTerminalLine(cleanedErr || rawErr, 'text-ide-red');
+      }
+    }
+
+    // --- 5C. STANDALONE JAVASCRIPT ENGINE ---
+    async function runJavaScriptCode() {
+      clearTerminal();
+      const code = state.code.js;
+      const startTime = performance.now();
+
+      const formatArg = (arg) => {
+        if (arg instanceof Error) return `${arg.name}: ${arg.message}`;
+        if (typeof arg === 'object' && arg !== null) {
+          try {
+            return JSON.stringify(arg, null, 2);
+          } catch {
+            return String(arg);
+          }
+        }
+        return String(arg);
+      };
+
+      const customConsole = {
+        log: (...args) => appendTerminalLine(args.map(formatArg).join(' '), 'text-ide-text'),
+        info: (...args) => appendTerminalLine(args.map(formatArg).join(' '), 'text-ide-cyan'),
+        warn: (...args) => appendTerminalLine('⚠️ ' + args.map(formatArg).join(' '), 'text-ide-yellow'),
+        error: (...args) => appendTerminalLine('❌ ' + args.map(formatArg).join(' '), 'text-ide-red'),
+        table: (data) => appendTerminalLine(JSON.stringify(data, null, 2), 'text-ide-purple'),
+      };
+
+      try {
+        const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+        const fn = new AsyncFunction('console', code);
+        const result = await fn(customConsole);
+        if (result !== undefined) {
+          appendTerminalLine(`← ${formatArg(result)}`, 'text-ide-green');
+        }
+        const elapsed = (performance.now() - startTime).toFixed(1);
+        els.execTimeBadge.textContent = `${elapsed}ms`;
+        els.execTimeBadge.classList.remove('hidden');
+      } catch (err) {
+        appendTerminalLine(`${err.name}: ${err.message}`, 'text-ide-red');
+      }
+    }
+
+    // --- 5D. SQL (SQLITE IN BROWSER VIA SQL.JS) ---
+    async function ensureSqlJs() {
+      if (sqlJsInstance) return sqlJsInstance;
+      if (sqlJsLoadingPromise) return sqlJsLoadingPromise;
+
+      els.runtimeLoader.classList.remove('hidden');
+      els.runtimeLoader.classList.add('flex');
+      els.runtimeLoaderTitle.textContent = 'Initializing SQLite WebAssembly Engine (sql.js)...';
+      els.runtimeLoaderSub.textContent = 'Setting up in-memory relational database engine.';
+
+      sqlJsLoadingPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js';
+        script.onload = async () => {
+          try {
+            const SQL = await initSqlJs({
+              locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${file}`
+            });
+            sqlJsInstance = SQL;
+            resolve(SQL);
+          } catch (err) {
+            reject(err);
+          }
+        };
+        script.onerror = () => reject(new Error('Failed to load sql.js from CDN.'));
+        document.head.appendChild(script);
+      });
+
+      try {
+        return await sqlJsLoadingPromise;
+      } finally {
+        els.runtimeLoader.classList.add('hidden');
+        els.runtimeLoader.classList.remove('flex');
+      }
+    }
+
+    async function runSqlCode() {
+      clearTerminal();
+      const query = state.code.sql;
+
+      try {
+        const SQL = await ensureSqlJs();
+        const startTime = performance.now();
+        const db = new SQL.Database();
+        const results = db.exec(query);
+        const elapsed = (performance.now() - startTime).toFixed(1);
+
+        els.execTimeBadge.textContent = `${elapsed}ms`;
+        els.execTimeBadge.classList.remove('hidden');
+
+        if (!results || results.length === 0) {
+          appendTerminalLine('✅ Query executed successfully (0 rows returned).', 'text-ide-green');
+        } else {
+          results.forEach((res, idx) => {
+            const header = document.createElement('div');
+            header.className = 'text-xs font-semibold text-ide-accent mb-1.5 mt-2';
+            header.textContent = `Result Set #${idx + 1} (${res.values.length} rows):`;
+            els.terminalLogs.appendChild(header);
+
+            const tableWrap = document.createElement('div');
+            tableWrap.className = 'overflow-x-auto rounded-lg border border-ide-border mb-4';
+
+            const table = document.createElement('table');
+            table.className = 'w-full text-left border-collapse text-xs font-mono';
+
+            const thead = document.createElement('thead');
+            thead.className = 'bg-ide-header text-ide-cyan border-b border-ide-border';
+            const trHead = document.createElement('tr');
+            res.columns.forEach(col => {
+              const th = document.createElement('th');
+              th.className = 'px-3 py-2 font-semibold';
+              th.textContent = col;
+              trHead.appendChild(th);
+            });
+            thead.appendChild(trHead);
+            table.appendChild(thead);
+
+            const tbody = document.createElement('tbody');
+            tbody.className = 'divide-y divide-ide-border bg-ide-panel';
+            res.values.forEach(rowVals => {
+              const tr = document.createElement('tr');
+              tr.className = 'hover:bg-ide-hover/60 transition-colors';
+              rowVals.forEach(val => {
+                const td = document.createElement('td');
+                td.className = 'px-3 py-1.5 text-ide-text';
+                td.textContent = val === null ? 'NULL' : String(val);
+                if (val === null) td.classList.add('text-ide-muted', 'italic');
+                tr.appendChild(td);
+              });
+              tbody.appendChild(tr);
+            });
+            table.appendChild(tbody);
+            tableWrap.appendChild(table);
+            els.terminalLogs.appendChild(tableWrap);
+          });
+        }
+        db.close();
+      } catch (err) {
+        appendTerminalLine(`SQL Error: ${err.message}`, 'text-ide-red');
+      }
+    }
+
+    // --- 5E. MARKDOWN LIVE RENDERER ---
+    function renderMarkdown() {
+      const mdText = state.code.markdown;
+      if (window.marked) {
+        els.markdownPreview.innerHTML = marked.parse(mdText);
+      } else {
+        els.markdownPreview.textContent = mdText;
+      }
+    }
+
+    // --- 5F. JSON FORMATTER & VALIDATOR ---
+    function formatAndValidateJson(minify = false) {
+      clearTerminal();
+      const raw = state.code.json;
+      try {
+        const parsed = JSON.parse(raw);
+        const formatted = minify ? JSON.stringify(parsed) : JSON.stringify(parsed, null, 2);
+        editor.setValue(formatted);
+        setCurrentCode(formatted);
+        saveState();
+
+        const keysCount = typeof parsed === 'object' && parsed !== null ? Object.keys(parsed).length : 0;
+        appendTerminalLine(
+          `✅ Valid JSON (${minify ? 'Minified' : 'Formatted with 2-space indentation'}) — Top-level keys/items: ${keysCount}`,
+          'text-ide-green font-semibold mb-2'
+        );
+        appendTerminalLine(formatted, 'text-ide-cyan whitespace-pre-wrap');
+      } catch (err) {
+        appendTerminalLine(`❌ Invalid JSON Syntax:\n${err.message}`, 'text-ide-red font-semibold');
+      }
+    }
+
+    // =========================================================================
+    // 6. TERMINAL HELPERS & DEVELOPER UTILITIES
+    // =========================================================================
+    function clearTerminal() {
+      els.terminalLogs.innerHTML = '';
+    }
+
+    function appendTerminalLine(text, className = 'text-ide-text', rawStream = false) {
+      if (rawStream) {
+        const span = document.createElement('span');
+        span.className = `${className} whitespace-pre-wrap break-words`;
+        span.textContent = text;
+        els.terminalLogs.appendChild(span);
+      } else {
+        const div = document.createElement('div');
+        div.className = `${className} whitespace-pre-wrap break-words`;
+        div.textContent = text;
+        els.terminalLogs.appendChild(div);
+      }
+      els.terminalLogs.scrollTop = els.terminalLogs.scrollHeight;
+    }
+
+    function copyTextToClipboard(text, successMsg = 'Copied to clipboard!') {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (err) {
+        showToast('Failed to copy text', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    async function downloadProjectOrFile() {
+      if (state.mode === 'web') {
+        if (window.JSZip) {
+          const zip = new JSZip();
+          zip.file('index.html', state.code.web.html);
+          zip.file('style.css', state.code.web.css);
+          zip.file('script.js', state.code.web.js);
+          const blob = await zip.generateAsync({ type: 'blob' });
+          triggerDownload(blob, 'codeforge-web-project.zip');
+          showToast('Downloaded codeforge-web-project.zip', 'success');
+        } else {
+          const blob = new Blob([state.code.web[state.activeWebFile]], { type: 'text/plain' });
+          triggerDownload(blob, `index.${state.activeWebFile}`);
+        }
+      } else {
+        const extMap = {
+          python: 'main.py',
+          js: 'script.js',
+          sql: 'query.sql',
+          markdown: 'README.md',
+          json: 'data.json'
+        };
+        const filename = extMap[state.mode] || 'code.txt';
+        const blob = new Blob([getCurrentCode()], { type: 'text/plain;charset=utf-8' });
+        triggerDownload(blob, filename);
+        showToast(`Downloaded ${filename}`, 'success');
+      }
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-ide-panel border-ide-green text-ide-green',
+        error: 'bg-ide-panel border-ide-red text-ide-red',
+        info: 'bg-ide-panel border-ide-accent text-ide-text'
+      };
+      toast.className = `px-3.5 py-2 rounded-lg border shadow-xl text-xs font-medium flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    }
+
+    // =========================================================================
+    // 7. RESIZABLE SPLIT PANES (VERTICAL & HORIZONTAL)
+    // =========================================================================
+    function initResizers() {
+      const vResizer = document.getElementById('v-resizer');
+      const workspace = document.getElementById('workspace');
+      let isResizingV = false;
+
+      vResizer.addEventListener('mousedown', () => {
+        isResizingV = true;
+        vResizer.classList.add('dragging');
+        els.webPreviewFrame.style.pointerEvents = 'none';
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isResizingV) return;
+        const rect = workspace.getBoundingClientRect();
+        const offsetX = e.clientX - rect.left;
+        const minW = 240;
+        const maxW = rect.width - 240;
+        if (offsetX > minW && offsetX < maxW) {
+          const pct = (offsetX / rect.width) * 100;
+          els.editorPane.style.width = `${pct}%`;
+          els.outputPane.style.width = `${100 - pct}%`;
+          editor.refresh();
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (isResizingV) {
+          isResizingV = false;
+          vResizer.classList.remove('dragging');
+          els.webPreviewFrame.style.pointerEvents = 'auto';
+        }
+      });
+
+      // Horizontal Resizer inside Web Mode (Preview vs Console)
+      const hResizer = document.getElementById('h-resizer');
+      const webWrapper = els.webOutputWrapper;
+      const consolePanel = document.getElementById('web-console-panel');
+      let isResizingH = false;
+
+      hResizer.addEventListener('mousedown', () => {
+        isResizingH = true;
+        hResizer.classList.add('dragging');
+        els.webPreviewFrame.style.pointerEvents = 'none';
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isResizingH) return;
+        const rect = webWrapper.getBoundingClientRect();
+        const consoleHeight = rect.bottom - e.clientY;
+        if (consoleHeight >= 80 && consoleHeight <= rect.height - 120) {
+          consolePanel.style.height = `${consoleHeight}px`;
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (isResizingH) {
+          isResizingH = false;
+          hResizer.classList.remove('dragging');
+          els.webPreviewFrame.style.pointerEvents = 'auto';
+        }
+      });
+    }
+
+    function toggleMobilePane() {
+      const showingOutput = !els.outputPane.classList.contains('hidden');
+      if (showingOutput) {
+        els.outputPane.classList.add('hidden');
+        els.outputPane.classList.remove('flex');
+        els.editorPane.classList.remove('hidden');
+        els.mobileViewLabel.textContent = 'Show Output';
+        editor.refresh();
+      } else {
+        els.editorPane.classList.add('hidden');
+        els.outputPane.classList.remove('hidden');
+        els.outputPane.classList.add('flex');
+        els.mobileViewLabel.textContent = 'Show Editor';
+      }
+    }
+
+    // =========================================================================
+    // 8. EVENT BINDINGS & BOOTSTRAP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      initEditor();
+      initResizers();
+
+      // Mode buttons
+      els.modeBtns.forEach(btn => {
+        btn.addEventListener('click', () => switchMode(btn.dataset.mode));
+      });
+
+      // Web file tabs
+      els.webTabBtns.forEach(btn => {
+        btn.addEventListener('click', () => switchWebFile(btn.dataset.file));
+      });
+
+      // Template selectors
+      els.templateSelect.addEventListener('change', (e) => applyTemplate(Number(e.target.value)));
+      els.templateSelectMobile.addEventListener('change', (e) => applyTemplate(Number(e.target.value)));
+
+      // Auto-Run toggle
+      els.autoRunToggle.checked = state.autoRun;
+      els.autoRunToggle.addEventListener('change', (e) => {
+        state.autoRun = e.target.checked;
+        saveState();
+      });
+
+      // Toolbar actions
+      els.runBtn.addEventListener('click', executeCurrentMode);
+      els.minifyBtn.addEventListener('click', () => formatAndValidateJson(true));
+      els.themeToggleBtn.addEventListener('click', toggleTheme);
+      els.refreshPreviewBtn.addEventListener('click', runWebPreview);
+      els.clearWebConsole.addEventListener('click', clearWebConsole);
+      els.clearTerminalBtn.addEventListener('click', clearTerminal);
+
+      els.copyBtn.addEventListener('click', () => {
+        copyTextToClipboard(getCurrentCode(), 'Code copied to clipboard!');
+      });
+
+      els.copyOutputBtn.addEventListener('click', () => {
+        copyTextToClipboard(els.terminalLogs.innerText, 'Output copied to clipboard!');
+      });
+
+      els.copyHtmlBtn.addEventListener('click', () => {
+        copyTextToClipboard(els.markdownPreview.innerHTML, 'Rendered HTML copied!');
+      });
+
+      els.downloadBtn.addEventListener('click', downloadProjectOrFile);
+
+      els.resetBtn.addEventListener('click', () => {
+        const selectedIdx = Number(els.templateSelect.value) || 0;
+        applyTemplate(selectedIdx);
+        showToast('Reset to starter template', 'info');
+      });
+
+      els.mobileToggleView.addEventListener('click', toggleMobilePane);
+
+      // Global Ctrl+Enter / Cmd+Enter shortcut
+      window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          executeCurrentMode();
+        }
+      });
+
+      // Apply persisted theme and boot into saved mode
+      applyTheme(state.theme || 'dark');
+      switchMode(state.mode);
+    });
+  </script>
+</body>
+</html>
